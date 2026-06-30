@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบเช็คชื่อนักเรียน</title>
+<script src="./face-api.min.js"></script>
+<style>
+:root{--bg:#0f172a;--surface:#1e293b;--surface2:#273349;--border:#334155;--accent:#38bdf8;--accent2:#818cf8;--success:#4ade80;--warning:#fb923c;--danger:#f87171;--text:#f1f5f9;--text2:#94a3b8;--radius:12px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',Sarabun,sans-serif;min-height:100vh}
+.app{display:flex;min-height:100vh}
+.sidebar{width:220px;min-width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 12px;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{font-size:15px;font-weight:700;color:var(--accent);padding:8px 12px 20px}
+.logo span{display:block;font-size:11px;color:var(--text2);font-weight:400;margin-top:2px}
+.nav-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;border:none;background:transparent;color:var(--text2);cursor:pointer;font-size:14px;width:100%;text-align:left;transition:all .15s}
+.nav-btn:hover{background:var(--surface2);color:var(--text)}
+.nav-btn.active{background:rgba(56,189,248,.15);color:var(--accent);font-weight:600}
+.nav-icon{font-size:18px;width:22px;text-align:center}
+.main{flex:1;padding:28px 32px;overflow-y:auto;min-width:0}
+.page{display:none}.page.active{display:block}
+h1{font-size:22px;font-weight:700;margin-bottom:6px}
+.subtitle{color:var(--text2);font-size:14px;margin-bottom:24px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.card-title{font-size:13px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px}
+.stat-num{font-size:32px;font-weight:800;color:var(--accent)}
+.stat-label{font-size:13px;color:var(--text2);margin-top:4px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;border:none;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#0f172a}.btn-primary:hover{background:#7dd3fc}
+.btn-success{background:var(--success);color:#0f172a}.btn-success:hover{filter:brightness(1.1)}
+.btn-danger{background:var(--danger);color:#0f172a}.btn-danger:hover{filter:brightness(1.1)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text2)}.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm{padding:6px 14px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.5px;padding:10px 14px;border-bottom:1px solid var(--border)}
+td{padding:12px 14px;border-bottom:1px solid rgba(51,65,85,.5);font-size:14px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+input,select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:14px;outline:none;transition:border-color .15s}
+input:focus,select:focus{border-color:var(--accent)}
+label{font-size:13px;color:var(--text2);display:block;margin-bottom:6px}
+.form-group{margin-bottom:16px}
+.badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:600}
+.badge-present{background:rgba(74,222,128,.15);color:var(--success)}
+.badge-absent{background:rgba(248,113,113,.15);color:var(--danger)}
+.badge-leave{background:rgba(251,146,60,.15);color:var(--warning)}
+.avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--border)}
+.avatar-ph{width:38px;height:38px;border-radius:50%;background:var(--surface2);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:999;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;box-shadow:0 4px 24px rgba(0,0,0,.4)}
+.modal h2{font-size:18px;margin-bottom:20px}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+#toast-container{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 18px;border-radius:10px;font-size:14px;font-weight:500;max-width:320px;animation:slideIn .2s ease}
+.toast-success{background:#166534;border:1px solid #4ade80;color:#4ade80}
+.toast-error{background:#7f1d1d;border:1px solid #f87171;color:#f87171}
+.toast-info{background:#0c4a6e;border:1px solid #38bdf8;color:#38bdf8}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:none;opacity:1}}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.toolbar h2{font-size:17px;font-weight:700}.ml-auto{margin-left:auto}
+/* scan page */
+.scan-layout{display:grid;grid-template-columns:1fr 340px;gap:20px;margin-top:16px}
+.video-wrap{position:relative;background:#000;border-radius:var(--radius);overflow:hidden;aspect-ratio:4/3}
+#video{width:100%;height:100%;object-fit:cover;display:block}
+#overlay{position:absolute;inset:0;pointer-events:none}
+.scan-status{position:absolute;bottom:10px;left:10px;right:10px;background:rgba(15,23,42,.88);border-radius:8px;padding:10px 14px;font-size:13px;color:var(--text2);backdrop-filter:blur(4px)}
+/* student rows */
+.att-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.att-row:last-child{border-bottom:none}
+.att-info{flex:1;min-width:0}
+.att-name{font-size:14px;font-weight:600}
+.att-id{font-size:12px;color:var(--text2)}
+.att-btns{display:flex;gap:5px;flex-shrink:0}
+.att-btn{padding:5px 12px;border-radius:8px;border:2px solid var(--border);font-size:12px;font-weight:600;cursor:pointer;background:var(--surface2);color:var(--text2);transition:all .15s}
+.att-btn.present{background:rgba(74,222,128,.2);border-color:var(--success);color:var(--success)}
+.att-btn.absent{background:rgba(248,113,113,.2);border-color:var(--danger);color:var(--danger)}
+.att-btn.leave{background:rgba(251,146,60,.2);border-color:var(--warning);color:var(--warning)}
+.progress{background:var(--surface2);border-radius:99px;height:6px;overflow:hidden}
+.progress-bar{height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text2)}
+.empty-state .icon{font-size:48px;margin-bottom:12px}
+/* model loading overlay */
+.loading-overlay{position:fixed;inset:0;background:rgba(15,23,42,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:9998;font-size:15px;color:var(--text2)}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:900px){.scan-layout{grid-template-columns:1fr}}
+@media(max-width:768px){.sidebar{width:60px;min-width:60px}.nav-btn span{display:none}.logo{display:none}.main{padding:16px}.grid-4{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<div id="loadingOverlay" class="loading-overlay">
+  <div class="spinner"></div>
+  <div id="loadingText">กำลังโหลดโมเดล AI...</div>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">🎓 FaceScan<span>ระบบเช็คชื่ออัตโนมัติ</span></div>
+    <button class="nav-btn active" onclick="showPage('dashboard')"><span class="nav-icon">📊</span><span>Dashboard</span></button>
+    <button class="nav-btn" onclick="showPage('students')"><span class="nav-icon">👥</span><span>นักเรียน</span></button>
+    <button class="nav-btn" onclick="showPage('scan')"><span class="nav-icon">📸</span><span>เช็คชื่อ</span></button>
+    <button class="nav-btn" onclick="showPage('subjects')"><span class="nav-icon">📚</span><span>รายวิชา</span></button>
+    <button class="nav-btn" onclick="showPage('report')"><span class="nav-icon">📋</span><span>รายงาน</span></button>
+    <button class="nav-btn" onclick="showPage('summary')"><span class="nav-icon">🏆</span><span>สรุปผล</span></button>
+  </aside>
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <h1>Dashboard</h1><p class="subtitle">ภาพรวมการเข้าเรียนวันนี้</p>
+      <div class="grid-4" id="dashStats"></div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title">📅 กิจกรรมล่าสุด</div><div id="recentActivity" style="margin-top:10px"></div></div>
+        <div class="card"><div class="card-title">📊 สรุปรายวิชา</div><div id="subjectSummary" style="margin-top:10px"></div></div>
+      </div>
+    </div>
+
+    <!-- STUDENTS -->
+    <div id="page-students" class="page">
+      <div class="toolbar">
+        <h2>จัดการนักเรียน</h2>
+        <div class="ml-auto" style="display:flex;gap:8px">
+          <input type="text" id="studentSearch" placeholder="ค้นหาชื่อ/รหัส..." style="width:200px" oninput="renderStudents()">
+          <button class="btn btn-primary" onclick="openStudentModal()">+ เพิ่มนักเรียน</button>
+        </div>
+      </div>
+      <div class="card">
+        <table><thead><tr><th>รูป</th><th>รหัส</th><th>ชื่อ-สกุล</th><th>ชั้นเรียน</th><th>ใบหน้า</th><th>จัดการ</th></tr></thead>
+        <tbody id="studentTable"></tbody></table>
+        <div id="studentEmpty" class="empty-state" style="display:none"><div class="icon">👥</div><div>ยังไม่มีนักเรียน</div></div>
+      </div>
+    </div>
+
+    <!-- SCAN -->
+    <div id="page-scan" class="page">
+      <h1>เช็คชื่อนักเรียน</h1>
+      <p class="subtitle">กล้องจะจำหน้าอัตโนมัติ หรือกดปุ่ม มา/ขาด/ลา เองได้</p>
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+          <div style="flex:1;min-width:150px"><label>ชั้นเรียน</label><select id="scanClass" onchange="updateScanSubs()"></select></div>
+          <div style="flex:1;min-width:150px"><label>รายวิชา</label><select id="scanSubject"></select></div>
+          <div style="flex:1;min-width:140px"><label>กล้อง</label><select id="camSelect"></select></div>
+          <div style="flex:1;min-width:130px"><label>วันที่</label><input type="date" id="scanDate"></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-primary" id="btnStart" onclick="startScan()">▶ เปิดกล้อง</button>
+          <button class="btn btn-outline" id="btnStop" onclick="stopScan()" disabled>⏹ ปิดกล้อง</button>
+          <button class="btn btn-success" id="btnSave" onclick="saveScan()" disabled>💾 บันทึก</button>
+          <span id="modelStatus" style="font-size:12px;color:var(--text2)"></span>
+        </div>
+      </div>
+      <div class="scan-layout">
+        <div>
+          <div class="video-wrap">
+            <video id="video" autoplay muted playsinline></video>
+            <canvas id="overlay"></canvas>
+            <div class="scan-status" id="scanStatus">⏳ รอเริ่มสแกน</div>
+          </div>
+        </div>
+        <div>
+          <div class="card-title" style="margin-bottom:12px">รายชื่อนักเรียน — กดปุ่มเพื่อแก้ไข</div>
+          <div id="scanStudentList" style="max-height:480px;overflow-y:auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUBJECTS -->
+    <div id="page-subjects" class="page">
+      <div class="toolbar"><h2>จัดการรายวิชา</h2><button class="btn btn-primary ml-auto" onclick="openSubjectModal()">+ เพิ่มรายวิชา</button></div>
+      <div class="card">
+        <table><thead><tr><th>ชื่อวิชา</th><th>ครูผู้สอน</th><th>ชั้นเรียน</th><th>จัดการ</th></tr></thead>
+        <tbody id="subjectTable"></tbody></table>
+        <div id="subjectEmpty" class="empty-state" style="display:none"><div class="icon">📚</div><div>ยังไม่มีรายวิชา</div></div>
+      </div>
+    </div>
+
+    <!-- REPORT -->
+    <div id="page-report" class="page">
+      <h1>รายงานการเข้าเรียน</h1><p class="subtitle">ตรวจสอบสถิติการมาเรียน</p>
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+          <div style="flex:1;min-width:140px"><label>ชั้นเรียน</label><select id="reportClass" onchange="updateReportSubs()"><option value="">ทุกชั้น</option></select></div>
+          <div style="flex:1;min-width:140px"><label>รายวิชา</label><select id="reportSubject"><option value="">ทุกรายวิชา</option></select></div>
+          <div style="flex:1;min-width:140px"><label>วันที่</label><input type="date" id="reportDate"></div>
+          <button class="btn btn-primary" onclick="generateReport()">🔍 แสดง</button>
+          <button class="btn btn-outline" onclick="exportCSV()">📥 Export</button>
+        </div>
+      </div>
+      <div id="reportResult"></div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div id="page-summary" class="page">
+      <h1>สรุปคะแนนการเข้าเรียน</h1>
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+          <div style="flex:1;min-width:140px"><label>ชั้นเรียน</label><select id="summaryClass"><option value="">ทุกชั้น</option></select></div>
+          <div style="flex:1;min-width:140px"><label>เดือน</label><input type="month" id="summaryMonth"></div>
+          <div style="flex:1;min-width:100px"><label>คะแนนเต็ม</label><input type="number" id="maxScore" value="10" min="1" max="100"></div>
+          <button class="btn btn-primary" onclick="generateSummary()">📊 สรุปผล</button>
+        </div>
+      </div>
+      <div id="summaryResult"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="studentModal">
+  <div class="modal">
+    <h2 id="studentModalTitle">เพิ่มนักเรียน</h2>
+    <div class="form-group"><label>รหัสนักเรียน</label><input id="sId" placeholder="เช่น 6501"></div>
+    <div class="form-group"><label>ชื่อ-สกุล</label><input id="sName" placeholder="ชื่อ นามสกุล"></div>
+    <div class="form-group"><label>ชั้นเรียน</label><input id="sClass" placeholder="เช่น ม.5/4"></div>
+    <div class="form-group">
+      <label>รูปภาพ (ใช้ลงทะเบียนใบหน้า)</label>
+      <input type="file" id="sPhoto" accept="image/*" onchange="previewPhoto(this)">
+      <div style="margin-top:10px;text-align:center"><img id="sPhotoPreview" style="max-width:160px;border-radius:8px;display:none;border:2px solid var(--border)"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('studentModal')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveStudent()">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="subjectModal">
+  <div class="modal">
+    <h2 id="subjectModalTitle">เพิ่มรายวิชา</h2>
+    <div class="form-group"><label>ชื่อวิชา</label><input id="subName" placeholder="เช่น คณิตศาสตร์"></div>
+    <div class="form-group"><label>ครูผู้สอน</label><input id="subTeacher" placeholder="ชื่อครู"></div>
+    <div class="form-group"><label>ชั้นเรียน</label><input id="subClass" placeholder="เช่น ม.5/4"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('subjectModal')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveSubject()">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+// ============================================================
+// DB
+// ============================================================
+const DB_KEY='facescan_v4';
+function loadDB(){try{return JSON.parse(localStorage.getItem(DB_KEY))||{students:[],subjects:[],attendance:[],nextId:1}}catch{return{students:[],subjects:[],attendance:[],nextId:1}}}
+function saveDB(d){try{localStorage.setItem(DB_KEY,JSON.stringify(d))}catch{toast('พื้นที่เต็ม','error')}}
+let db=loadDB(),editSId=null,editSubId=null;
+let stream=null,scanActive=false,detectionLoop=null,modelsLoaded=false;
+let scanData={};// studentId -> 'present'|'absent'|'leave'
+let labeledDescriptors=[];
+
+// ============================================================
+// NAV
+// ============================================================
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>{if(b.getAttribute('onclick')?.includes(name))b.classList.add('active')});
+  if(name==='dashboard')renderDashboard();
+  if(name==='students')renderStudents();
+  if(name==='subjects')renderSubjects();
+  if(name==='scan')initScanPage();
+  if(name==='report')initReport();
+  if(name==='summary')initSummary();
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function toast(msg,type='info'){
+  const c=document.getElementById('toast-container'),t=document.createElement('div');
+  t.className=`toast toast-${type}`;t.textContent=msg;c.appendChild(t);setTimeout(()=>t.remove(),3500);
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard(){
+  const today=new Date().toDateString();
+  const ta=db.attendance.filter(a=>new Date(a.timestamp).toDateString()===today);
+  const p=new Set(ta.filter(a=>a.status==='present').map(a=>a.studentId)).size;
+  const ab=new Set(ta.filter(a=>a.status==='absent').map(a=>a.studentId)).size;
+  document.getElementById('dashStats').innerHTML=`
+    <div class="stat-card"><div class="stat-num" style="color:var(--accent)">${db.students.length}</div><div class="stat-label">นักเรียนทั้งหมด</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--success)">${p}</div><div class="stat-label">มาเรียนวันนี้</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--danger)">${ab}</div><div class="stat-label">ขาด/ลา วันนี้</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--accent2)">${db.subjects.length}</div><div class="stat-label">รายวิชา</div></div>`;
+  const recent=[...db.attendance].sort((a,b)=>b.timestamp-a.timestamp).slice(0,8);
+  document.getElementById('recentActivity').innerHTML=recent.length?recent.map(a=>{
+    const s=db.students.find(x=>x.id===a.studentId),sub=db.subjects.find(x=>x.id===a.subjectId),t=new Date(a.timestamp);
+    return`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)">
+      <span class="badge badge-${a.status}">${a.status==='present'?'มา':a.status==='absent'?'ขาด':'ลา'}</span>
+      <span style="font-size:13px">${s?.name||'?'}</span>
+      <span style="font-size:12px;color:var(--text2);margin-left:auto">${sub?.name||''} ${t.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</span></div>`;
+  }).join(''):'<div style="color:var(--text2);font-size:13px">ยังไม่มีกิจกรรม</div>';
+  document.getElementById('subjectSummary').innerHTML=db.subjects.map(sub=>{
+    const a=db.attendance.filter(x=>x.subjectId===sub.id),p=a.filter(x=>x.status==='present').length,pct=a.length?Math.round(p/a.length*100):0;
+    return`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>${sub.name}</span><span style="color:var(--text2)">${pct}%</span></div><div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div></div>`;
+  }).join('')||'<div style="color:var(--text2);font-size:13px">ยังไม่มีข้อมูล</div>';
+}
+
+// ============================================================
+// STUDENTS
+// ============================================================
+function openStudentModal(id=null){
+  editSId=id;const s=id?db.students.find(x=>x.id===id):null;
+  document.getElementById('studentModalTitle').textContent=id?'แก้ไขนักเรียน':'เพิ่มนักเรียน';
+  document.getElementById('sId').value=s?.studentId||'';
+  document.getElementById('sName').value=s?.name||'';
+  document.getElementById('sClass').value=s?.class||'';
+  document.getElementById('sPhoto').value='';
+  const p=document.getElementById('sPhotoPreview');p.src=s?.photo||'';p.style.display=s?.photo?'block':'none';
+  openModal('studentModal');
+}
+function previewPhoto(input){
+  const f=input.files[0];if(!f)return;
+  const r=new FileReader();r.onload=e=>{const p=document.getElementById('sPhotoPreview');p.src=e.target.result;p.style.display='block'};r.readAsDataURL(f);
+}
+function saveStudent(){
+  const studentId=document.getElementById('sId').value.trim(),name=document.getElementById('sName').value.trim(),cls=document.getElementById('sClass').value.trim();
+  if(!studentId||!name){toast('กรุณากรอกรหัสและชื่อ','error');return}
+  const photoEl=document.getElementById('sPhotoPreview'),photo=photoEl.style.display!=='none'?photoEl.src:'';
+  if(editSId){
+    const s=db.students.find(x=>x.id===editSId);
+    if(s){s.studentId=studentId;s.name=name;s.class=cls;if(photo){s.photo=photo;s.faceDescriptor=null}}
+    toast('แก้ไขสำเร็จ','success');
+  }else{
+    if(db.students.find(x=>x.studentId===studentId)){toast('รหัสนี้มีอยู่แล้ว','error');return}
+    db.students.push({id:db.nextId++,studentId,name,class:cls,photo,faceDescriptor:null});
+    toast('เพิ่มนักเรียนสำเร็จ','success');
+  }
+  saveDB(db);closeModal('studentModal');renderStudents();
+}
+function deleteStudent(id){
+  if(!confirm('ต้องการลบนักเรียนคนนี้?'))return;
+  db.students=db.students.filter(s=>s.id!==id);
+  db.attendance=db.attendance.filter(a=>a.studentId!==id);
+  saveDB(db);renderStudents();toast('ลบสำเร็จ','success');
+}
+async function registerFace(id){
+  const s=db.students.find(x=>x.id===id);
+  if(!s?.photo){toast('กรุณาเพิ่มรูปภาพก่อน','error');return}
+  if(!modelsLoaded){toast('โมเดลยังโหลดไม่เสร็จ รอสักครู่','error');return}
+  toast('กำลังลงทะเบียนใบหน้า...','info');
+  try{
+    const img=await faceapi.fetchImage(s.photo);
+    const det=await faceapi.detectSingleFace(img,new faceapi.TinyFaceDetectorOptions({inputSize:224})).withFaceLandmarks().withFaceDescriptor();
+    if(!det){toast(`ไม่พบใบหน้าในรูปของ ${s.name} — ลองใช้รูปหน้าตรงชัดๆ`,'error');return}
+    s.faceDescriptor=Array.from(det.descriptor);
+    saveDB(db);renderStudents();toast(`✅ ลงทะเบียนใบหน้า ${s.name} สำเร็จ`,'success');
+  }catch(e){toast('เกิดข้อผิดพลาด: '+e.message,'error')}
+}
+function renderStudents(){
+  const q=document.getElementById('studentSearch')?.value.toLowerCase()||'';
+  const filtered=db.students.filter(s=>s.name.toLowerCase().includes(q)||s.studentId.toLowerCase().includes(q));
+  const tbody=document.getElementById('studentTable'),empty=document.getElementById('studentEmpty');
+  if(!filtered.length){tbody.innerHTML='';empty.style.display='block';return}
+  empty.style.display='none';
+  tbody.innerHTML=filtered.map(s=>`<tr>
+    <td>${s.photo?`<img class="avatar" src="${s.photo}">`:`<div class="avatar-ph">👤</div>`}</td>
+    <td style="font-weight:600">${s.studentId}</td><td>${s.name}</td><td>${s.class||'-'}</td>
+    <td>${s.faceDescriptor?'<span style="color:var(--success)">✅ ลงทะเบียนแล้ว</span>':'<span style="color:var(--text2)">⬜ ยังไม่ได้ลง</span>'}</td>
+    <td><div style="display:flex;gap:6px">
+      <button class="btn btn-outline btn-sm" onclick="openStudentModal(${s.id})">✏️</button>
+      ${s.photo?`<button class="btn btn-primary btn-sm" onclick="registerFace(${s.id})">🔍 จำหน้า</button>`:''}
+      <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id})">🗑️</button>
+    </div></td></tr>`).join('');
+}
+
+// ============================================================
+// SUBJECTS
+// ============================================================
+function openSubjectModal(id=null){
+  editSubId=id;const s=id?db.subjects.find(x=>x.id===id):null;
+  document.getElementById('subjectModalTitle').textContent=id?'แก้ไขรายวิชา':'เพิ่มรายวิชา';
+  document.getElementById('subName').value=s?.name||'';
+  document.getElementById('subTeacher').value=s?.teacher||'';
+  document.getElementById('subClass').value=s?.class||'';
+  openModal('subjectModal');
+}
+function saveSubject(){
+  const name=document.getElementById('subName').value.trim(),teacher=document.getElementById('subTeacher').value.trim(),cls=document.getElementById('subClass').value.trim();
+  if(!name){toast('กรุณากรอกชื่อวิชา','error');return}
+  if(editSubId){const s=db.subjects.find(x=>x.id===editSubId);if(s){s.name=name;s.teacher=teacher;s.class=cls}}
+  else db.subjects.push({id:db.nextId++,name,teacher,class:cls});
+  saveDB(db);closeModal('subjectModal');renderSubjects();toast('บันทึกสำเร็จ','success');
+}
+function deleteSubject(id){
+  if(!confirm('ต้องการลบรายวิชานี้?'))return;
+  db.subjects=db.subjects.filter(s=>s.id!==id);saveDB(db);renderSubjects();toast('ลบสำเร็จ','success');
+}
+function renderSubjects(){
+  const tbody=document.getElementById('subjectTable'),empty=document.getElementById('subjectEmpty');
+  if(!db.subjects.length){tbody.innerHTML='';empty.style.display='block';return}
+  empty.style.display='none';
+  tbody.innerHTML=db.subjects.map(s=>`<tr>
+    <td style="font-weight:600">${s.name}</td><td>${s.teacher||'-'}</td><td>${s.class||'-'}</td>
+    <td><div style="display:flex;gap:6px">
+      <button class="btn btn-outline btn-sm" onclick="openSubjectModal(${s.id})">✏️</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteSubject(${s.id})">🗑️</button>
+    </div></td></tr>`).join('');
+}
+
+// ============================================================
+// SCAN PAGE
+// ============================================================
+function getClasses(){return[...new Set(db.students.map(s=>s.class).filter(Boolean))].sort()}
+
+function initScanPage(){
+  const classes=getClasses();
+  document.getElementById('scanClass').innerHTML='<option value="">-- เลือกชั้น --</option>'+classes.map(c=>`<option value="${c}">${c}</option>`).join('');
+  document.getElementById('scanDate').value=new Date().toISOString().split('T')[0];
+  updateScanSubs();loadCameras();
+  document.getElementById('modelStatus').textContent=modelsLoaded?'✅ โมเดลพร้อม':'⚠️ โมเดลยังไม่พร้อม';
+}
+function updateScanSubs(){
+  const cls=document.getElementById('scanClass').value;
+  const subs=cls?db.subjects.filter(s=>!s.class||s.class===cls):db.subjects;
+  document.getElementById('scanSubject').innerHTML='<option value="">-- เลือกวิชา --</option>'+subs.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+}
+async function loadCameras(){
+  const sel=document.getElementById('camSelect');
+  try{
+    await navigator.mediaDevices.getUserMedia({video:true});
+    const devs=await navigator.mediaDevices.enumerateDevices();
+    const cams=devs.filter(d=>d.kind==='videoinput');
+    sel.innerHTML=cams.map((c,i)=>`<option value="${c.deviceId}">${c.label||'กล้อง '+(i+1)}</option>`).join('');
+  }catch{sel.innerHTML='<option>ไม่พบกล้อง</option>'}
+}
+
+async function startScan(){
+  const cls=document.getElementById('scanClass').value;
+  if(!cls){toast('กรุณาเลือกชั้นเรียน','error');return}
+  const students=db.students.filter(s=>s.class===cls);
+  if(!students.length){toast('ไม่มีนักเรียนในชั้นนี้','error');return}
+
+  // init scanData — default absent
+  scanData={};
+  students.forEach(s=>{scanData[s.id]='absent'});
+
+  // open camera
+  const camId=document.getElementById('camSelect').value;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{deviceId:camId?{exact:camId}:undefined,width:640,height:480}});
+    document.getElementById('video').srcObject=stream;
+  }catch(e){toast('เปิดกล้องไม่ได้: '+e.message,'error');return}
+
+  scanActive=true;
+  document.getElementById('btnStart').disabled=true;
+  document.getElementById('btnStop').disabled=false;
+  document.getElementById('btnSave').disabled=false;
+  document.getElementById('scanStatus').textContent='🟢 กำลังสแกน...';
+
+  renderScanList(students);
+
+  // build labeled descriptors
+  labeledDescriptors=[];
+  for(const s of students){
+    if(!s.faceDescriptor)continue;
+    try{
+      const desc=new Float32Array(Object.values(s.faceDescriptor));
+      labeledDescriptors.push(new faceapi.LabeledFaceDescriptors(String(s.id),[desc]));
+    }catch{}
+  }
+
+  if(modelsLoaded && labeledDescriptors.length){
+    startDetection(students);
+  }else if(!labeledDescriptors.length){
+    document.getElementById('scanStatus').textContent='⚠️ ยังไม่มีใบหน้าที่ลงทะเบียน — กดปุ่มเองได้เลย';
+  }
+}
+
+function startDetection(students){
+  const video=document.getElementById('video'),canvas=document.getElementById('overlay'),status=document.getElementById('scanStatus');
+  detectionLoop=setInterval(async()=>{
+    if(!scanActive||video.readyState<2)return;
+    try{
+      const dets=await faceapi.detectAllFaces(video,new faceapi.TinyFaceDetectorOptions({inputSize:320})).withFaceLandmarks().withFaceDescriptors();
+      const dims=faceapi.matchDimensions(canvas,video,true);
+      const resized=faceapi.resizeResults(dets,dims);
+      const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
+      if(!dets.length){status.textContent='👀 มองหาใบหน้า...';return}
+      const matcher=new faceapi.FaceMatcher(labeledDescriptors,0.5);
+      let found=[];
+      resized.forEach(d=>{
+        const match=matcher.findBestMatch(d.descriptor),box=d.detection.box;
+        const sid=match.label!=='unknown'?parseInt(match.label):null;
+        ctx.strokeStyle=sid?'#4ade80':'#f87171';ctx.lineWidth=2;
+        ctx.strokeRect(box.x,box.y,box.width,box.height);
+        if(sid){
+          const s=db.students.find(x=>x.id===sid);
+          if(s){
+            ctx.fillStyle='rgba(74,222,128,0.85)';ctx.fillRect(box.x,box.y-22,box.width,22);
+            ctx.fillStyle='#000';ctx.font='13px Segoe UI';ctx.fillText(s.name,box.x+4,box.y-5);
+            found.push(s);
+            if(scanData[sid]!=='present'){scanData[sid]='present';renderScanList(students);}
+          }
+        }
+      });
+      status.textContent=found.length?`✅ พบ: ${found.map(s=>s.name).join(', ')}`:`👀 พบ ${dets.length} ใบหน้า ไม่ตรงฐานข้อมูล`;
+    }catch{}
+  },700);
+}
+
+function setStatusScan(studentId,status){
+  scanData[studentId]=status;
+  const cls=document.getElementById('scanClass').value;
+  renderScanList(db.students.filter(s=>s.class===cls));
+}
+
+function renderScanList(students){
+  document.getElementById('scanStudentList').innerHTML=students.map(s=>{
+    const st=scanData[s.id]||'absent';
+    return`<div class="att-row">
+      <div style="margin-right:4px">${s.photo?`<img class="avatar" src="${s.photo}">`:`<div class="avatar-ph">👤</div>`}</div>
+      <div class="att-info"><div class="att-name">${s.name}</div><div class="att-id">${s.studentId}</div></div>
+      <div class="att-btns">
+        <button class="att-btn ${st==='present'?'present':''}" onclick="setStatusScan(${s.id},'present')">✅ มา</button>
+        <button class="att-btn ${st==='absent'?'absent':''}" onclick="setStatusScan(${s.id},'absent')">❌ ขาด</button>
+        <button class="att-btn ${st==='leave'?'leave':''}" onclick="setStatusScan(${s.id},'leave')">📝 ลา</button>
+      </div></div>`;
+  }).join('');
+}
+
+function stopScan(){
+  scanActive=false;clearInterval(detectionLoop);
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  document.getElementById('video').srcObject=null;
+  const ctx=document.getElementById('overlay').getContext('2d');ctx.clearRect(0,0,9999,9999);
+  document.getElementById('btnStart').disabled=false;
+  document.getElementById('btnStop').disabled=true;
+  document.getElementById('scanStatus').textContent='⏹ ปิดกล้องแล้ว';
+  toast('ปิดกล้องแล้ว','info');
+}
+
+function saveScan(){
+  const subId=parseInt(document.getElementById('scanSubject').value);
+  const dateStr=document.getElementById('scanDate').value;
+  if(!subId){toast('กรุณาเลือกรายวิชา','error');return}
+  const ts=dateStr?new Date(dateStr).setHours(new Date().getHours(),new Date().getMinutes()):Date.now();
+  let count=0;
+  Object.entries(scanData).forEach(([sid,status])=>{
+    db.attendance.push({id:db.nextId++,studentId:parseInt(sid),subjectId:subId,status,timestamp:ts});count++;
+  });
+  saveDB(db);toast(`บันทึกสำเร็จ ${count} คน ✅`,'success');
+  stopScan();
+  document.getElementById('btnSave').disabled=true;
+  scanData={};
+  document.getElementById('scanStudentList').innerHTML='';
+}
+
+// ============================================================
+// REPORT
+// ============================================================
+function initReport(){
+  document.getElementById('reportClass').innerHTML='<option value="">ทุกชั้น</option>'+getClasses().map(c=>`<option value="${c}">${c}</option>`).join('');
+  document.getElementById('reportDate').value=new Date().toISOString().split('T')[0];
+  updateReportSubs();
+}
+function updateReportSubs(){
+  const cls=document.getElementById('reportClass').value;
+  const subs=cls?db.subjects.filter(s=>!s.class||s.class===cls):db.subjects;
+  document.getElementById('reportSubject').innerHTML='<option value="">ทุกรายวิชา</option>'+subs.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+}
+function generateReport(){
+  const cls=document.getElementById('reportClass').value,subId=document.getElementById('reportSubject').value;
+  const fd=document.getElementById('reportDate').value?new Date(document.getElementById('reportDate').value).toDateString():null;
+  let att=db.attendance;
+  if(subId)att=att.filter(a=>a.subjectId===parseInt(subId));
+  if(fd)att=att.filter(a=>new Date(a.timestamp).toDateString()===fd);
+  const students=cls?db.students.filter(s=>s.class===cls):db.students;
+  if(!students.length){document.getElementById('reportResult').innerHTML='<div class="empty-state"><div class="icon">📋</div><div>ไม่มีข้อมูล</div></div>';return}
+  document.getElementById('reportResult').innerHTML=`<div class="card"><table>
+    <thead><tr><th>รหัส</th><th>ชื่อ-สกุล</th><th>ชั้น</th><th>มา</th><th>ขาด</th><th>ลา</th><th>รวม</th><th>%มา</th></tr></thead>
+    <tbody>${students.map(s=>{
+      const sa=att.filter(a=>a.studentId===s.id),p=sa.filter(a=>a.status==='present').length,ab=sa.filter(a=>a.status==='absent').length,lv=sa.filter(a=>a.status==='leave').length,tot=sa.length,pct=tot?Math.round(p/tot*100):0;
+      return`<tr><td>${s.studentId}</td><td>${s.name}</td><td>${s.class||'-'}</td><td style="color:var(--success)">${p}</td><td style="color:var(--danger)">${ab}</td><td style="color:var(--warning)">${lv}</td><td>${tot}</td><td><span class="badge badge-${pct>=80?'present':pct>=60?'leave':'absent'}">${pct}%</span></td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+function exportCSV(){
+  const rows=[['รหัส','ชื่อ-สกุล','ชั้น','วันที่','วิชา','สถานะ','เวลา']];
+  db.attendance.forEach(a=>{
+    const s=db.students.find(x=>x.id===a.studentId),sub=db.subjects.find(x=>x.id===a.subjectId),d=new Date(a.timestamp);
+    rows.push([s?.studentId,s?.name,s?.class,d.toLocaleDateString('th-TH'),sub?.name,a.status==='present'?'มา':a.status==='absent'?'ขาด':'ลา',d.toLocaleTimeString('th-TH')]);
+  });
+  const csv=rows.map(r=>r.map(c=>`"${c||''}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));
+  a.download='attendance_'+new Date().toISOString().split('T')[0]+'.csv';a.click();toast('ส่งออกสำเร็จ','success');
+}
+
+// ============================================================
+// SUMMARY
+// ============================================================
+function initSummary(){
+  document.getElementById('summaryClass').innerHTML='<option value="">ทุกชั้น</option>'+getClasses().map(c=>`<option value="${c}">${c}</option>`).join('');
+  const now=new Date();document.getElementById('summaryMonth').value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+}
+function generateSummary(){
+  const cls=document.getElementById('summaryClass').value,month=document.getElementById('summaryMonth').value,maxScore=parseFloat(document.getElementById('maxScore').value)||10;
+  let att=db.attendance;
+  if(month)att=att.filter(a=>{const d=new Date(a.timestamp);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`===month});
+  const students=cls?db.students.filter(s=>s.class===cls):db.students;
+  if(!students.length){document.getElementById('summaryResult').innerHTML='<div class="empty-state"><div class="icon">🏆</div><div>ไม่มีข้อมูล</div></div>';return}
+  const rows=students.map(s=>{
+    const sa=att.filter(a=>a.studentId===s.id),p=sa.filter(a=>a.status==='present').length,ab=sa.filter(a=>a.status==='absent').length,lv=sa.filter(a=>a.status==='leave').length,tot=sa.length,pct=tot?Math.round(p/tot*100):0,score=tot?(p/tot*maxScore).toFixed(1):0;
+    return{s,p,ab,lv,tot,pct,score};
+  });
+  document.getElementById('summaryResult').innerHTML=`<div class="card"><table>
+    <thead><tr><th>รหัส</th><th>ชื่อ-สกุล</th><th>ชั้น</th><th>มา</th><th>ขาด</th><th>ลา</th><th>%มา</th><th>คะแนน/${maxScore}</th></tr></thead>
+    <tbody>${rows.sort((a,b)=>b.pct-a.pct).map(r=>`<tr><td>${r.s.studentId}</td><td>${r.s.name}</td><td>${r.s.class||'-'}</td><td style="color:var(--success)">${r.p}</td><td style="color:var(--danger)">${r.ab}</td><td style="color:var(--warning)">${r.lv}</td><td><span class="badge badge-${r.pct>=80?'present':r.pct>=60?'leave':'absent'}">${r.pct}%</span></td><td style="font-weight:700;color:var(--accent)">${r.score}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeModal(o.id)}));
+
+// ============================================================
+// LOAD MODELS — ใช้ TinyFaceDetector + FaceLandmark68Tiny
+// ============================================================
+async function loadModels(){
+  const txt=document.getElementById('loadingText');
+  try{
+    txt.textContent='โหลด face detector...';
+    await faceapi.nets.tinyFaceDetector.loadFromUri('./models');
+    txt.textContent='โหลด face landmark...';
+    await faceapi.nets.faceLandmark68Net.loadFromUri('./models');
+    txt.textContent='โหลด face recognition...';
+    await faceapi.nets.faceRecognitionNet.loadFromUri('./models');
+    modelsLoaded=true;
+    toast('โมเดล AI โหลดสำเร็จ ✅','success');
+  }catch(e){
+    modelsLoaded=false;
+    console.error(e);
+    toast('โหลดโมเดลไม่สำเร็จ — ใช้ปุ่ม มา/ขาด/ลา แทนได้','error');
+  }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('DOMContentLoaded',async()=>{
+  if(typeof faceapi!=='undefined'){
+    await loadModels();
+  }else{
+    toast('face-api.js โหลดไม่ได้ — ตรวจสอบไฟล์ face-api.min.js','error');
+  }
+  document.getElementById('loadingOverlay').style.display='none';
+  renderDashboard();
+});
+</script>
+</body>
+</html>
