@@ -89,6 +89,61 @@ label{font-size:13px;color:var(--text2);display:block;margin-bottom:6px}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:900px){.scan-layout{grid-template-columns:1fr}}
 @media(max-width:768px){.sidebar{width:60px;min-width:60px}.nav-btn span{display:none}.logo{display:none}.main{padding:16px}.grid-4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){
+  body{font-size:14px}
+  .app{flex-direction:column}
+  .sidebar{width:100%;min-width:100%;height:auto;flex-direction:row;border-right:none;border-bottom:1px solid var(--border);padding:12px;gap:8px;overflow-x:auto}
+  .sidebar::after{content:'';flex:1}
+  .logo{display:none}
+  .nav-btn{flex-shrink:0;padding:8px 12px;font-size:13px}
+  .nav-btn span{display:none}
+  .main{padding:12px}
+  h1{font-size:18px}
+  .subtitle{font-size:12px}
+  .grid-4{grid-template-columns:repeat(2,1fr);gap:12px}
+  .grid-2{grid-template-columns:1fr}
+  .card{padding:14px}
+  .btn{padding:8px 12px;font-size:13px}
+  .btn-sm{padding:5px 10px;font-size:12px}
+  .scan-layout{grid-template-columns:1fr;gap:12px}
+  #scanStudentList{max-height:300px}
+  table{font-size:12px}
+  th,td{padding:8px 6px}
+  .att-row{padding:8px 0;gap:6px}
+  .att-info{flex:1}
+  .att-name{font-size:13px}
+  .att-id{font-size:11px}
+  .att-btns{gap:3px;flex-wrap:wrap}
+  .att-btn{padding:4px 8px;font-size:11px}
+  .toolbar{flex-direction:column;gap:8px}
+  .toolbar h2{font-size:15px;width:100%}
+  .toolbar input,.toolbar button{width:100%}
+  .modal{padding:20px;max-width:95vw}
+  .form-group{margin-bottom:12px}
+  label{font-size:12px}
+  input,select{padding:8px 10px;font-size:13px}
+  .video-wrap{aspect-ratio:3/2}
+  .stat-num{font-size:24px}
+  .stat-label{font-size:12px}
+  .badge{padding:3px 8px;font-size:11px}
+  .avatar{width:32px;height:32px}
+  .avatar-ph{width:32px;height:32px;font-size:14px}
+}
+@media(max-width:480px){
+  .sidebar{gap:4px;padding:8px}
+  .nav-btn{padding:6px 10px;font-size:12px}
+  .main{padding:8px}
+  .card{padding:12px}
+  h1{font-size:16px}
+  .toolbar{gap:6px}
+  .grid-4{grid-template-columns:1fr;gap:8px}
+  .btn{padding:6px 10px;font-size:12px}
+  table{font-size:11px}
+  th,td{padding:6px 4px}
+  .stat-num{font-size:20px}
+  .scan-layout{gap:8px}
+  #scanStudentList{max-height:250px}
+}
 </style>
 </head>
 <body>
